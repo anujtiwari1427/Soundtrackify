@@ -4,6 +4,29 @@ module.exports = async (req, res) => {
     .slice(0, 90);
   if (!q) return res.json([]);
   const key = process.env.TMDB_READ_TOKEN;
+  if (!key) {
+    try {
+      const slug = encodeURIComponent(q.toLowerCase().replace(/\s+/g, "_"));
+      const response = await fetch(
+        "https://v3.sg.media-imdb.com/suggestion/x/" + slug + ".json",
+        { signal: AbortSignal.timeout(3500) },
+      );
+      const { d } = await response.json();
+      const films = d
+        .filter((m) => m.qid === "movie" && m.l)
+        .map((m) => ({
+          title: m.l,
+          year: m.y || "",
+          img: m.i?.imageUrl?.replace("_V1_.jpg", "_V1_QL75_UX400_.jpg") || "",
+        }));
+      if (films.length) {
+        res.setHeader("Cache-Control", "public, s-maxage=86400");
+        return res.json(films);
+      }
+    } catch {
+      /* Continue with Apple's catalogue. */
+    }
+  }
   const url = key
     ? "https://api.themoviedb.org/3/search/movie?query="
     : "https://itunes.apple.com/search?country=US&media=movie&entity=movie&limit=12&term=";

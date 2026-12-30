@@ -7,7 +7,7 @@ Search movies, save favourites on your device, compare soundtrack albums, select
 
 - Set the public `SPOTIFY_CLIENT_ID` in Vercel and redeploy. Register `https://soundtrackify.vercel.app/callback` exactly on Spotify. Without a site ID, visitors can supply their own public client ID. Never enter a client secret.
 - Spotify uses authorization code with PKCE and requests only private playlist modification. Tokens stay in the current browser session. Sign in again after expiry. Development mode restricts access to authorized users.
-- Set the optional server-only `TMDB_READ_TOKEN` for TMDB search. Otherwise the app uses Apple's movie catalogue and local featured films. Poster images are served by TMDB or Apple.
+- Set the optional server-only `TMDB_READ_TOKEN` for TMDB search. Otherwise the app uses IMDb suggestions, Apple's movie catalogue and local featured films. Poster images are served by TMDB, IMDb or Apple.
 - Run with `npx vercel dev` from the project root. Register your local loopback callback separately for testing. Static assets live in `public/` and serverless handlers in `api/`.
 
 ## Python and Colab
