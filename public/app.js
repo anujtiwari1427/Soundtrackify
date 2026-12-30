@@ -1,0 +1,483 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  dialog = document.querySelector("dialog"),
+  list = $("list");
+const paths = {
+  search: "M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0",
+  arrow: "M4 12h16m-7-7 7 7-7 7",
+  left: "M15 6l-6 6 6 6",
+  right: "M9 6l6 6-6 6",
+  close: "M6 6l12 12M18 6L6 18",
+  heart:
+    "M12 21S2 15 2 8.5A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 22 8.5Q22 14 12 21Z",
+};
+const icon = (k) =>
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+  paths[k] +
+  '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+const spotify =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><g stroke="white" stroke-linecap="round" fill="none"><path stroke-width="2.1" d="M5 8Q13 5.6 19 9.3"/><path stroke-width="1.8" d="M6 12Q12 10 18 13"/><path stroke-width="1.5" d="M7 15.5Q12 14 17 16.5"/></g></svg>';
+const films = [
+  ["Interstellar", 2014, "Hans Zimmer", "gEU2QniE6E77NI6lCU6MxlNBvIx"],
+  ["Dune", 2021, "Hans Zimmer", "d5NXSklXo0qyIYkgV94XAgMIckC"],
+  ["La La Land", 2016, "Justin Hurwitz", "uDO8zWDhfWwoFdKS4fzkUJt0Rf0"],
+  [
+    "Blade Runner 2049",
+    2017,
+    "Hans Zimmer & Benjamin Wallfisch",
+    "gajva2L0rPYkEWjzgFlBXCAVBE5",
+  ],
+  ["Whiplash", 2014, "Justin Hurwitz", "7fn624j5lj3xTme2SgiLCeuedmO"],
+  ["Oppenheimer", 2023, "Ludwig Göransson", "8Gxv8gSFCU0XGDykEGv7zR1n2ua"],
+  ["Inception", 2010, "Hans Zimmer", "oYuLEt3zVCKq57qu2F8dT7NIa6f"],
+  [
+    "The Dark Knight",
+    2008,
+    "Hans Zimmer & James Newton Howard",
+    "qJ2tW6WMUDux911r6m7haRef0WH",
+  ],
+].map(([title, year, artist, id]) => ({
+  title,
+  year,
+  artist,
+  img: "https://image.tmdb.org/t/p/w500/" + id + ".jpg",
+}));
+const esc = (s) =>
+  String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const key = (m) => m.title.toLowerCase() + " " + m.year;
+const session = sessionStorage;
+let saved = JSON.parse(localStorage.films || "[]"),
+  seq = 0,
+  view = 0,
+  token = "",
+  busy = false;
+function render(items = films, mode = "discover", message = "") {
+  seq++;
+  $("hero").hidden = mode === "saved";
+  $("discover").classList.toggle("active", mode !== "saved");
+  $("saved").classList.toggle("active", mode === "saved");
+  $("heading").textContent = {
+    saved: "Saved movies",
+    discover: "Featured soundtracks",
+    search: "Search results",
+  }[mode];
+  $("controls").hidden = mode !== "discover";
+  $("reset").hidden = mode === "discover";
+  $("notice").textContent = message;
+  list.className = mode === "discover" ? "" : "grid";
+  list.innerHTML = items
+    .map(
+      (m, i) =>
+        '<article style="animation-delay:' +
+        i * 28 +
+        'ms"><button class="card"><div class="cover">' +
+        (m.img ? '<img src="' + esc(m.img) + '" alt="">' : icon("search")) +
+        "</div><b>" +
+        esc(m.title) +
+        "</b><small>" +
+        esc(m.artist || m.year) +
+        '</small></button><button class="heart" aria-label="Save ' +
+        esc(m.title) +
+        '" aria-pressed="' +
+        saved.some((x) => key(x) === key(m)) +
+        '">' +
+        icon("heart") +
+        "</button></article>",
+    )
+    .join("");
+  Array.from(list.children).forEach((card, i) => {
+    const m = items[i];
+    card.firstChild.onclick = () => openFilm(m);
+    card.lastChild.onclick = (e) => {
+      const add = !saved.some((x) => key(x) === key(m));
+      saved = add ? [m, ...saved] : saved.filter((x) => key(x) !== key(m));
+      localStorage.films = JSON.stringify(saved);
+      e.currentTarget.setAttribute("aria-pressed", add);
+      if (mode === "saved") showSaved();
+    };
+  });
+  list.scrollLeft = 0;
+  arrows();
+}
+document.addEventListener(
+  "error",
+  (e) => {
+    if (e.target.tagName === "IMG" && !e.target.src.endsWith("logo.svg"))
+      e.target.src = "/logo.svg";
+  },
+  true,
+);
+function arrows() {
+  $("prev").disabled = list.scrollLeft < 2;
+  $("next").disabled =
+    list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+}
+list.onscroll = window.onresize = arrows;
+for (const [id, d] of [
+  ["next", 1],
+  ["prev", -1],
+])
+  $(id).onclick = () =>
+    list.scrollBy({
+      left: d * list.clientWidth * 0.8,
+      behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+function showSaved() {
+  render(
+    saved,
+    "saved",
+    saved.length
+      ? "Saved on this device"
+      : "Tap a heart on Discover to save a movie here.",
+  );
+}
+$("saved").onclick = showSaved;
+$("discover").onclick = $("reset").onclick = () => {
+  $("query").value = "";
+  render();
+};
+document
+  .querySelectorAll(".try button")
+  .forEach(
+    (b) =>
+      (b.onclick = () =>
+        openFilm(films.find((m) => m.title === b.textContent))),
+  );
+$("search").onsubmit = async (e) => {
+  e.preventDefault();
+  const term = $("query").value.trim();
+  if (!term) return;
+  const local = films.filter((m) =>
+    m.title.toLowerCase().includes(term.toLowerCase()),
+  );
+  render(local, "search", "Searching…");
+  const n = seq;
+  $("shelf").scrollIntoView();
+  let extra = [];
+  try {
+    extra = await (
+      await fetch("/api/movies?q=" + encodeURIComponent(term))
+    ).json();
+  } catch {}
+  if (n !== seq) return;
+  const items = [
+    ...local,
+    ...extra.filter((m) => !local.some((l) => key(l) === key(m))),
+  ];
+  if (!items.length) {
+    render(
+      [],
+      "search",
+      "No movie listings available. Try another title or search directly on Spotify.",
+    );
+    return openFilm({ title: term });
+  }
+  render(items, "search");
+};
+function modal(title, body) {
+  view++;
+  $("panel").innerHTML = '<h2 id="modalTitle">' + esc(title) + "</h2>" + body;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  return view;
+}
+$("close").onclick = () => {
+  if (!busy) dialog.close();
+};
+dialog.oncancel = (e) => {
+  if (busy) e.preventDefault();
+};
+dialog.onclose = () => view++;
+$("help").onclick = () =>
+  modal(
+    "How it works",
+    '<p>1. Search for a film or choose a poster. Hearts save movies on this device.</p><p>2. Log in with Spotify and choose a soundtrack edition. Check the artist and year before saving.</p><p>3. Select tracks and create a private playlist. Open it in Spotify to listen.</p><p>Signing out clears your connection here. You can also <a href="https://www.spotify.com/account/apps/">revoke access on Spotify</a>.</p>',
+  );
+const redirect = location.origin + "/callback";
+const config = fetch("/api/config")
+  .then((r) => r.json())
+  .catch(() => ({}));
+const b64 = (arr) =>
+  btoa(String.fromCharCode(...new Uint8Array(arr)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
+function label() {
+  $("login").innerHTML = spotify + (token ? "Sign out" : "Log in with Spotify");
+}
+async function login(movie) {
+  const client = (await config).client || session.client;
+  if (!client) {
+    modal(
+      "Connect Spotify",
+      '<p>The site owner hasn’t connected a Spotify app yet. You can use your own app from the <a target="_blank" rel="noopener" href="https://developer.spotify.com/dashboard">Spotify dashboard</a>.</p><p>Register this redirect URI</p><p style="overflow-wrap:anywhere">' +
+        esc(redirect) +
+        '</p><input id="client" aria-label="Spotify Client ID" placeholder="Public Client ID" maxlength="32"><button class="action" id="go">Continue to Spotify</button><small id="error"></small>',
+    );
+    $("go").onclick = () => {
+      const id = $("client").value.trim();
+      if (!/^[0-9a-f]{32}$/i.test(id))
+        return ($("error").textContent =
+          "Enter the 32-character public Client ID.");
+      session.client = id;
+      login(movie);
+    };
+    return;
+  }
+  const verifier = random(),
+    state = random();
+  const challenge = b64(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
+  session.oauth = JSON.stringify({ client, verifier, state, movie });
+  location.assign(
+    "https://accounts.spotify.com/authorize?" +
+      new URLSearchParams({
+        client_id: client,
+        response_type: "code",
+        scope: "playlist-modify-private",
+        state,
+        redirect_uri: redirect,
+        code_challenge_method: "S256",
+        code_challenge: challenge,
+      }),
+  );
+}
+$("login").onclick = () => {
+  if (!token) return login();
+  token = "";
+  session.removeItem("auth");
+  session.removeItem("client");
+  label();
+};
+async function init() {
+  render();
+  const auth = JSON.parse(session.auth || "{}");
+  if (auth.expires > Date.now()) token = auth.token;
+  label();
+  if (location.pathname !== "/callback") return;
+  const q = new URLSearchParams(location.search),
+    flow = JSON.parse(session.oauth || "{}");
+  history.replaceState(null, "", "/");
+  session.removeItem("oauth");
+  if (!flow.state || flow.state !== q.get("state") || !q.get("code"))
+    return modal("Login cancelled", "<p>Start a new login from this tab.</p>");
+  modal("Connecting to Spotify…", "");
+  try {
+    const r = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: q.get("code"),
+        client_id: flow.client,
+        redirect_uri: redirect,
+        code_verifier: flow.verifier,
+      }),
+    });
+    const data = await r.json();
+    if (!r.ok || !data.access_token) throw Error();
+    token = data.access_token;
+    session.auth = JSON.stringify({
+      token,
+      expires: Date.now() + data.expires_in * 1000,
+    });
+    label();
+    if (flow.movie) return openFilm(flow.movie);
+    dialog.close();
+  } catch {
+    modal(
+      "Couldn’t connect",
+      "<p>Check the registered redirect URI and your Spotify app access, then try again.</p>",
+    );
+  }
+}
+async function api(path, body) {
+  const r = await fetch("https://api.spotify.com/v1/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(18000),
+  });
+  if (r.status === 401) {
+    token = "";
+    session.removeItem("auth");
+    label();
+  }
+  if (!r.ok)
+    throw Error(
+      {
+        401: "Sign in again to continue.",
+        403: "Check that your Spotify account has access to this developer app.",
+        429: "Spotify is busy. Try again later.",
+      }[r.status] || "Spotify could not complete the request.",
+    );
+  return r.json();
+}
+const artists = (item) => esc(item.artists.map((a) => a.name).join(", "));
+const direct = (m) =>
+  '<p><a target="_blank" rel="noopener" href="https://open.spotify.com/search/' +
+  encodeURIComponent(m.title + " soundtrack") +
+  '">Search on Spotify ↗</a></p>';
+async function openFilm(m) {
+  const title = m.title + (m.year ? " (" + m.year + ")" : "");
+  if (!token) {
+    modal(
+      title,
+      (m.img
+        ? '<div class="row"><img alt="" src="' +
+          esc(m.img) +
+          '">' +
+          esc(m.artist || m.title) +
+          "</div>"
+        : "") +
+        '<p>Connect Spotify to compare albums, choose tracks and create a private playlist.</p><button class="spotify" id="connect">' +
+        spotify +
+        "Log in with Spotify</button>" +
+        direct(m),
+    );
+    $("connect").onclick = () => login(m);
+    return;
+  }
+  const v = modal(title, "<p>Finding soundtrack albums…</p>");
+  try {
+    const search = async (term) =>
+      (await api("search?type=album&limit=10&q=" + encodeURIComponent(term)))
+        .albums.items;
+    let albums = await search(m.title + " soundtrack");
+    if (!albums.length) albums = await search(m.title);
+    if (v !== view) return;
+    modal(
+      title,
+      albums.length
+        ? "<p>Choose an album</p>" +
+            albums
+              .map(
+                (a) =>
+                  '<button class="row"><img alt="" src="' +
+                  esc(a.images[0]?.url) +
+                  '"><span>' +
+                  esc(a.name) +
+                  "<small>" +
+                  artists(a) +
+                  " · " +
+                  esc(a.release_date?.slice(0, 4)) +
+                  "</small></span></button>",
+              )
+              .join("") +
+            direct(m)
+        : "<p>No albums found.</p>" + direct(m),
+    );
+    document
+      .querySelectorAll("#panel button")
+      .forEach((b, i) => (b.onclick = () => tracks(m, albums[i])));
+  } catch (e) {
+    if (v === view) modal(title, "<p>" + esc(e.message) + "</p>" + direct(m));
+  }
+}
+async function tracks(m, a) {
+  const v = modal(a.name, "<p>Loading tracks…</p>");
+  try {
+    const all = [];
+    let page;
+    do {
+      page = await api(
+        "albums/" + a.id + "/tracks?limit=50&offset=" + all.length,
+      );
+      all.push(...page.items);
+    } while (page.next && page.items.length);
+    if (v !== view) return;
+    const items = all.filter((t) => t?.uri && t.is_playable !== false);
+    modal(
+      a.name,
+      '<button id="back">← Albums</button><p><a href="https://open.spotify.com/album/' +
+        a.id +
+        '" target="_blank" rel="noopener">View on Spotify ↗</a></p>' +
+        items
+          .map(
+            (t) =>
+              '<label class="row"><input type="checkbox" checked><span>' +
+              esc(t.name) +
+              "<small>" +
+              artists(t) +
+              "</small></span></label>",
+          )
+          .join("") +
+        '<div class="bottom"><button id="create" class="action">Create private playlist</button></div>',
+    );
+    $("back").onclick = () => openFilm(m);
+    const checks = [...document.querySelectorAll("#panel input")];
+    function update() {
+      const count = checks.filter((c) => c.checked).length;
+      $("create").disabled = !count;
+      $("create").textContent = count
+        ? "Create private playlist · " + count
+        : "No tracks selected";
+    }
+    checks.forEach((c) => (c.onchange = update));
+    update();
+    $("create").onclick = () =>
+      publish(
+        m,
+        items.filter((_, i) => checks[i].checked).map((t) => t.uri),
+      );
+  } catch (e) {
+    if (v === view) modal(a.name, "<p>" + esc(e.message) + "</p>");
+  }
+}
+async function publish(m, uris) {
+  if (busy || !uris.length) return;
+  busy = true;
+  $("close").disabled = true;
+  modal("Creating playlist…", "<p>Keep this tab open.</p>");
+  let link = "";
+  try {
+    const p = await api("me/playlists", {
+      name:
+        m.title.slice(0, 75) +
+        (m.year ? " (" + m.year + ")" : "") +
+        " • Soundtrack",
+      public: false,
+      description: "Created with Soundtrackify",
+    });
+    link =
+      '<a class="action" target="_blank" rel="noopener" href="https://open.spotify.com/playlist/' +
+      p.id +
+      '">Open in Spotify ↗</a>';
+    for (let i = 0; i < uris.length; i += 100)
+      await api("playlists/" + p.id + "/items", {
+        uris: uris.slice(i, i + 100),
+      });
+    modal(
+      "Playlist created",
+      "<p>" +
+        uris.length +
+        " tracks saved to your private playlist.</p>" +
+        link,
+    );
+  } catch (e) {
+    modal(
+      "Save interrupted",
+      "<p>" +
+        esc(e.message) +
+        " Check your Spotify library before retrying to avoid duplicates.</p>" +
+        link,
+    );
+  } finally {
+    busy = false;
+    $("close").disabled = false;
+  }
+}
+init();

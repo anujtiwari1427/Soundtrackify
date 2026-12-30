@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Soundtrackify — Movie soundtracks on Spotify</title>
+    <meta
+      name="description"
+      content="Find a film, explore soundtrack albums and turn your favourite scores into private Spotify playlists."
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/logo.svg" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/"
+        ><img src="/logo.svg" width="36" alt="" />Soundtrackify</a
+      >
+      <nav>
+        <button id="discover" class="active">Discover</button
+        ><button id="saved">Saved</button
+        ><button id="help">How it works</button>
+      </nav>
+      <button id="login" class="spotify"></button>
+    </header>
+    <main>
+      <section id="hero">
+        <div class="sky"></div>
+        <div class="stars"></div>
+        <div class="copy">
+          <div class="eyebrow"><i></i> MOVIE SOUNDTRACK GENERATOR</div>
+          <h1>Every film has<br />a <em>soundtrack.</em></h1>
+          <p>Find a movie and turn its soundtrack into a Spotify playlist.</p>
+          <form id="search">
+            <span data-icon="search"></span
+            ><input
+              id="query"
+              type="search"
+              maxlength="90"
+              placeholder="Search for a movie..."
+              aria-label="Movie title"
+              required
+            /><button aria-label="Search" data-icon="arrow"></button>
+          </form>
+          <div class="try">
+            Try <button>Interstellar</button><button>La La Land</button
+            ><button>Dune</button>
+          </div>
+        </div>
+      </section>
+      <section id="shelf">
+        <div class="heading">
+          <h2 id="heading">Featured soundtracks</h2>
+          <div id="controls">
+            <button
+              id="prev"
+              data-icon="left"
+              aria-label="Previous movies"
+            ></button
+            ><button
+              id="next"
+              data-icon="right"
+              aria-label="Next movies"
+            ></button>
+          </div>
+          <button hidden id="reset">Back to featured</button>
+        </div>
+        <div id="notice" role="status"></div>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer>
+      Soundtrackify · Artwork from TMDB
+      <small
+        >This product uses the TMDB API but is not endorsed or certified by
+        TMDB.</small
+      >
+    </footer>
+    <dialog aria-labelledby="modalTitle">
+      <button id="close" aria-label="Close" data-icon="close"></button>
+      <div id="panel"></div>
+    </dialog>
+  </body>
+</html>
