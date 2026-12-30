@@ -9,7 +9,7 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://image.tmdb.org; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+          "value": "default-src 'self'; media-src 'self' blob:; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://image.tmdb.org; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
         }
       ]
     }

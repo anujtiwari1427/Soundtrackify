@@ -200,7 +200,7 @@ dialog.onclose = () => view++;
 $("help").onclick = () =>
   modal(
     "How it works",
-    '<p>1. Search for a film or choose a poster. Hearts save movies on this device.</p><p>2. Log in with Spotify and choose a soundtrack edition. Check the artist and year before saving.</p><p>3. Tap Play to control your active Spotify Premium device or tap a song title to open Spotify. Check the songs you want and create a private playlist.</p><p>Signing out clears your connection here. You can also <a href="https://www.spotify.com/account/apps/">revoke access on Spotify</a>.</p>',
+    '<p>Play originals or select audio files in Listen here. Your files stay on this device.</p><p>1. Search for a film or choose a poster. Hearts save movies on this device.</p><p>2. Log in with Spotify and choose a soundtrack edition. Check the artist and year before saving.</p><p>3. Tap Play to control your active Spotify Premium device or tap a song title to open Spotify. Check the songs you want and create a private playlist.</p><p>Signing out clears your connection here. You can also <a href="https://www.spotify.com/account/apps/">revoke access on Spotify</a>.</p>',
   );
 const redirect = location.origin + "/callback";
 const config = fetch("/api/config")

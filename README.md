@@ -2,7 +2,10 @@
 [**Open Soundtrackify**](https://soundtrackify.vercel.app) · [Spotify developer dashboard](https://developer.spotify.com/dashboard)
 
 ## Website
- 
+
+**Listen here** plays two original instrumental pieces and audio you choose from your device without an account. Selected files stay in the current tab and are never uploaded. Use the bottom player to pause, seek or change tracks. The film catalogue remains separate from this player.
+
+
 Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
 
 Search movies, save favourites on your device, compare soundtrack albums, select tracks and create private Spotify playlists. Use the Python version below for optional poster uploads.

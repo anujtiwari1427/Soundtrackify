@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="icon" href="/logo.svg" />
     <script defer src="/app.js"></script>
+    <script defer src="/player.js"></script>
+    <link rel="stylesheet" href="/player.css" />
   </head>
   <body>
     <header>
@@ -49,6 +51,24 @@
           </div>
         </div>
       </section>
+      <section id="listen" aria-label="Play music here">
+        <div class="listen-head">
+          <h2>Listen here</h2>
+          <button id="addFiles">＋ Add your songs</button>
+        </div>
+        <input
+          type="file"
+          id="musicFiles"
+          accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac"
+          multiple
+          hidden
+        />
+        <small
+          >Soundtrackify originals and songs from your device. No Spotify
+          account needed.</small
+        >
+        <div id="songs"></div>
+      </section>
       <section id="shelf">
         <div class="heading">
           <h2 id="heading">Featured soundtracks</h2>
@@ -70,6 +90,34 @@
         <div id="list"></div>
       </section>
     </main>
+    <aside id="dock" hidden aria-label="Music player">
+      <audio id="audio" preload="none"></audio>
+      <div class="now">
+        <b id="nowTitle"></b><small id="nowStatus" role="status"></small>
+      </div>
+      <div class="transport">
+        <button id="previousSong" aria-label="Previous song">|◀</button>
+        <button id="toggleAudio" aria-label="Play"></button>
+        <button id="nextSong" aria-label="Next song">▶|</button>
+      </div>
+      <div class="timeline">
+        <span id="elapsed">0:00</span
+        ><input
+          id="position"
+          type="range"
+          aria-label="Seek"
+          min="0"
+          max="1"
+          step="0.1"
+          value="0"
+        /><span id="duration">0:00</span>
+      </div>
+      <button
+        id="stopAudio"
+        aria-label="Close player"
+        data-icon="close"
+      ></button>
+    </aside>
     <footer>
       Soundtrackify · Artwork from TMDB
       <small
