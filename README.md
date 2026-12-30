@@ -6,7 +6,7 @@
 **Listen here** plays two original instrumental pieces and audio you choose from your device without an account. Files are never uploaded. Tap ＋ to save a song to a browser playlist. This stores a copy of that song in IndexedDB on this device until removed or browser data is cleared. Use the bottom player to pause, seek or change tracks. The film catalogue remains separate from this player.
 
 
-Tap ＋ beside a Spotify song or Add selection to playlist to save to a playlist you own or a new private playlist. Reconnect to grant new permissions. Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
+Tap ＋ beside a Spotify song or Add selection to Spotify playlist. Use Check beside a playlist to verify membership without changing anything. Tap the name to add only missing tracks. Soundtrackify reads the playlist back before confirming each batch. If a save is interrupted, check again before retrying. Reconnect to grant new permissions. Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
 
 Search movies, save favourites on your device, compare soundtrack albums, select tracks and create private Spotify playlists. Use the Python version below for optional poster uploads.
 

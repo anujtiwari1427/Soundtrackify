@@ -94,8 +94,11 @@
     const plus = document.createElement("button");
     plus.className = "plusSong";
     plus.textContent = "＋";
-    plus.title = "Add to playlist";
-    plus.setAttribute("aria-label", "Add " + song.title + " to playlist");
+    plus.title = "Add to device playlist";
+    plus.setAttribute(
+      "aria-label",
+      "Add " + song.title + " to device playlist",
+    );
     plus.onclick = () => playlists(song);
     wrap.append(button, plus);
     $("songs").append(wrap);
@@ -162,7 +165,7 @@
   }
   async function playlists(song) {
     const v = modal(
-      song ? "Add to playlist" : "My playlists",
+      song ? "Add to device playlist" : "My device playlists",
       "<p>Loading…</p>",
     );
     try {
@@ -174,7 +177,7 @@
           '</p><button id="newLocal" class="row">＋ New playlist</button>'
         : "";
       modal(
-        song ? "Add to playlist" : "My playlists",
+        song ? "Add to device playlist" : "My device playlists",
         intro +
           "<small>Saved in this browser only. Adding a device song stores a local copy.</small>" +
           (!lists.length && !song
@@ -210,7 +213,7 @@
           await saveList(list);
           if (id !== view || !dialog.open) return;
           modal(
-            "Added to playlist",
+            "Saved on this device",
             "<p>" +
               esc(title) +
               " · " +
@@ -262,7 +265,7 @@
   function openList(list) {
     modal(
       list.name,
-      '<button class="row" id="allLists">← My playlists</button><button id="playAll" class="action">▶ Play all</button>' +
+      '<button class="row" id="allLists">← My device playlists</button><button id="playAll" class="action">▶ Play all</button>' +
         list.tracks
           .map(
             (t) =>
