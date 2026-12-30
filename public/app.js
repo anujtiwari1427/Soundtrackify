@@ -200,7 +200,7 @@ dialog.onclose = () => view++;
 $("help").onclick = () =>
   modal(
     "How it works",
-    '<p>1. Search for a film or choose a poster. Hearts save movies on this device.</p><p>2. Log in with Spotify and choose a soundtrack edition. Check the artist and year before saving.</p><p>3. Select tracks and create a private playlist. Open it in Spotify to listen.</p><p>Signing out clears your connection here. You can also <a href="https://www.spotify.com/account/apps/">revoke access on Spotify</a>.</p>',
+    '<p>1. Search for a film or choose a poster. Hearts save movies on this device.</p><p>2. Log in with Spotify and choose a soundtrack edition. Check the artist and year before saving.</p><p>3. Tap Play to control your active Spotify Premium device or tap a song title to open Spotify. Check the songs you want and create a private playlist.</p><p>Signing out clears your connection here. You can also <a href="https://www.spotify.com/account/apps/">revoke access on Spotify</a>.</p>',
   );
 const redirect = location.origin + "/callback";
 const config = fetch("/api/config")
@@ -245,7 +245,7 @@ async function login(movie) {
       new URLSearchParams({
         client_id: client,
         response_type: "code",
-        scope: "playlist-modify-private",
+        scope: "playlist-modify-private user-modify-playback-state",
         state,
         redirect_uri: redirect,
         code_challenge_method: "S256",
@@ -343,7 +343,7 @@ async function openFilm(m) {
           esc(m.artist || m.title) +
           "</div>"
         : "") +
-        '<p>Connect Spotify to compare albums, choose tracks and create a private playlist.</p><button class="spotify" id="connect">' +
+        '<p>Connect Spotify to play songs on your active device, choose tracks and create a private playlist.</p><button class="spotify" id="connect">' +
         spotify +
         "Log in with Spotify</button>" +
         direct(m),
@@ -387,6 +387,92 @@ async function openFilm(m) {
     if (v === view) modal(title, "<p>" + esc(e.message) + "</p>" + direct(m));
   }
 }
+const playIcon =
+  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>';
+const pauseIcon =
+  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>';
+function trackRow(t) {
+  const id = t.uri.split(":")[2];
+  return `<div class="row song">
+    <button class="play" aria-label="Play ${esc(t.name)}">${playIcon}</button>
+    <div class="details"><a href="https://open.spotify.com/track/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><small>${artists(t)}</small></div>
+    <label><input type="checkbox" checked aria-label="Include ${esc(t.name)} in playlist"></label>
+  </div>`;
+}
+function enablePlayer(items, m) {
+  const controls = [...document.querySelectorAll("#panel .play")];
+  const status = $("playStatus");
+  let current = -1,
+    paused = false;
+  function draw() {
+    controls.forEach((button, i) => {
+      const active = current === i && !paused;
+      button.innerHTML = active ? pauseIcon : playIcon;
+      button.classList.toggle("playing", active);
+      button.setAttribute(
+        "aria-label",
+        (active ? "Pause " : current === i ? "Resume " : "Play ") +
+          items[i].name,
+      );
+    });
+  }
+  controls.forEach(
+    (button, i) =>
+      (button.onclick = async () => {
+        const track = items[i];
+        const pause = i === current && !paused;
+        const resume = i === current && paused;
+        const action = pause ? "pause" : "play";
+        controls.forEach((b) => (b.disabled = true));
+        status.textContent = "Connecting to Spotify…";
+        try {
+          const response = await fetch(
+            "https://api.spotify.com/v1/me/player/" + action,
+            {
+              method: "PUT",
+              headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json",
+              },
+              body:
+                pause || resume
+                  ? undefined
+                  : JSON.stringify({ uris: [track.uri] }),
+              signal: AbortSignal.timeout(10000),
+            },
+          );
+          if (response.ok) {
+            current = i;
+            paused = pause;
+            status.textContent =
+              (pause ? "Paused · " : "Playing on Spotify · ") + track.name;
+            draw();
+            return;
+          }
+          const reason =
+            {
+              401: "Your session expired. Log in to Spotify again.",
+              403: "Playback requires Premium and permission to control Spotify.",
+              404: "No active device. Start playback in Spotify, then try again.",
+              429: "Spotify is busy. Wait a moment before retrying.",
+            }[response.status] || "Playback unavailable on this device.";
+          status.textContent = reason + " Tap the title to open Spotify.";
+          if (response.status === 401 || response.status === 403) {
+            const reconnect = document.createElement("button");
+            reconnect.textContent = "Reconnect Spotify";
+            reconnect.onclick = () => login(m);
+            status.append(" ", reconnect);
+          }
+        } catch {
+          status.textContent =
+            "Could not reach Spotify. Tap the song title to open it directly.";
+        } finally {
+          controls.forEach((b) => (b.disabled = false));
+        }
+      }),
+  );
+}
+
 async function tracks(m, a) {
   const v = modal(a.name, "<p>Loading tracks…</p>");
   try {
@@ -405,19 +491,12 @@ async function tracks(m, a) {
       '<button id="back">← Albums</button><p><a href="https://open.spotify.com/album/' +
         a.id +
         '" target="_blank" rel="noopener">View on Spotify ↗</a></p>' +
-        items
-          .map(
-            (t) =>
-              '<label class="row"><input type="checkbox" checked><span>' +
-              esc(t.name) +
-              "<small>" +
-              artists(t) +
-              "</small></span></label>",
-          )
-          .join("") +
+        '<small id="playStatus" role="status">Play on your active Spotify Premium device or tap a song title to open Spotify.</small>' +
+        items.map(trackRow).join("") +
         '<div class="bottom"><button id="create" class="action">Create private playlist</button></div>',
     );
     $("back").onclick = () => openFilm(m);
+    enablePlayer(items, m);
     const checks = [...document.querySelectorAll("#panel input")];
     function update() {
       const count = checks.filter((c) => c.checked).length;

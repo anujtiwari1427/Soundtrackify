@@ -2,11 +2,13 @@
 [**Open Soundtrackify**](https://soundtrackify.vercel.app) · [Spotify developer dashboard](https://developer.spotify.com/dashboard)
 
 ## Website
+ 
+Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
 
 Search movies, save favourites on your device, compare soundtrack albums, select tracks and create private Spotify playlists. Use the Python version below for optional poster uploads.
 
 - Set the public `SPOTIFY_CLIENT_ID` in Vercel and redeploy. Register `https://soundtrackify.vercel.app/callback` exactly on Spotify. Without a site ID, visitors can supply their own public client ID. Never enter a client secret.
-- Spotify uses authorization code with PKCE and requests only private playlist modification. Tokens stay in the current browser session. Sign in again after expiry. Development mode restricts access to authorized users.
+- Spotify uses authorization code with PKCE and requests private playlist modification and Spotify Connect playback control. Tokens stay in the current browser session. Sign in again after expiry. Development mode restricts access to authorized users.
 - Set the optional server-only `TMDB_READ_TOKEN` for TMDB search. Otherwise the app uses IMDb suggestions, Apple's movie catalogue and local featured films. Poster images are served by TMDB, IMDb or Apple.
 - Run with `npx vercel dev` from the project root. Register your local loopback callback separately for testing. Static assets live in `public/` and serverless handlers in `api/`.
 
