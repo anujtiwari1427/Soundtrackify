@@ -3,15 +3,15 @@
 
 ## Website
 
-**Listen here** plays two original instrumental pieces and audio you choose from your device without an account. Selected files stay in the current tab and are never uploaded. Use the bottom player to pause, seek or change tracks. The film catalogue remains separate from this player.
+**Listen here** plays two original instrumental pieces and audio you choose from your device without an account. Files are never uploaded. Tap ＋ to save a song to a browser playlist. This stores a copy of that song in IndexedDB on this device until removed or browser data is cleared. Use the bottom player to pause, seek or change tracks. The film catalogue remains separate from this player.
 
 
-Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
+Tap ＋ beside a Spotify song or Add selection to playlist to save to a playlist you own or a new private playlist. Reconnect to grant new permissions. Tap Play next to a track to control your active Spotify Premium device. Tap its title to open Spotify directly. Reconnect after upgrading from a playlist-only session. Playback buttons reflect commands sent from this track list and do not sync changes made in other apps.
 
 Search movies, save favourites on your device, compare soundtrack albums, select tracks and create private Spotify playlists. Use the Python version below for optional poster uploads.
 
 - Set the public `SPOTIFY_CLIENT_ID` in Vercel and redeploy. Register `https://soundtrackify.vercel.app/callback` exactly on Spotify. Without a site ID, visitors can supply their own public client ID. Never enter a client secret.
-- Spotify uses authorization code with PKCE and requests private playlist modification and Spotify Connect playback control. Tokens stay in the current browser session. Sign in again after expiry. Development mode restricts access to authorized users.
+- Spotify uses authorization code with PKCE and requests playlist read access for private lists, modification of public and private playlists, and Spotify Connect playback control. Tokens stay in the current browser session. Sign in again after expiry. Development mode restricts access to authorized users.
 - Set the optional server-only `TMDB_READ_TOKEN` for TMDB search. Otherwise the app uses IMDb suggestions, Apple's movie catalogue and local featured films. Poster images are served by TMDB, IMDb or Apple.
 - Run with `npx vercel dev` from the project root. Register your local loopback callback separately for testing. Static assets live in `public/` and serverless handlers in `api/`.
 

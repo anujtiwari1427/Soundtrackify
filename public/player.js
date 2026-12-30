@@ -62,7 +62,8 @@
             : "Can’t play this file. Try another song.";
     }
   }
-  function select(index) {
+  function select(index, sequence = null) {
+    order = sequence;
     clearSource();
     current = index;
     const song = queue[index];
@@ -88,7 +89,16 @@
       "</small></div>";
     button.onclick = () => (current === i ? toggle() : select(i));
     song.button = button;
-    $("songs").append(button);
+    const wrap = document.createElement("div");
+    wrap.className = "tileWrap";
+    const plus = document.createElement("button");
+    plus.className = "plusSong";
+    plus.textContent = "＋";
+    plus.title = "Add to playlist";
+    plus.setAttribute("aria-label", "Add " + song.title + " to playlist");
+    plus.onclick = () => playlists(song);
+    wrap.append(button, plus);
+    $("songs").append(wrap);
   }
   queue.forEach(add);
   $("addFiles").onclick = () => files.click();
@@ -109,9 +119,204 @@
       select(first);
     }
   };
-  $("previousSong").onclick = () =>
-    select((current + queue.length - 1) % queue.length);
-  $("nextSong").onclick = () => select((current + 1) % queue.length);
+  let order = null;
+  function step(direction, auto = false) {
+    const ids = order || queue.map((_, i) => i);
+    const next = ids.indexOf(current) + direction;
+    if (auto && next === ids.length) return sync();
+    select(ids[(next + ids.length) % ids.length], order);
+  }
+  const identity = (s) =>
+    s.file
+      ? JSON.stringify([s.file.name, s.file.size, s.file.lastModified])
+      : s.url;
+  async function storage(mode, operation) {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("Soundtrackify", 1);
+      req.onupgradeneeded = () =>
+        req.result.createObjectStore("lists", { keyPath: "id" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("lists", mode);
+        const result = operation(tx.objectStore("lists"));
+        tx.oncomplete = () => resolve(result.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+  function saveList(list) {
+    return storage("readwrite", (store) =>
+      list.tracks.length ? store.put(list) : store.delete(list.id),
+    );
+  }
+  function storageError() {
+    modal(
+      "Couldn’t save playlists",
+      "<p>Check available storage and browser permissions on this device.</p>",
+    );
+  }
+  async function playlists(song) {
+    const v = modal(
+      song ? "Add to playlist" : "My playlists",
+      "<p>Loading…</p>",
+    );
+    try {
+      const lists = await storage("readonly", (store) => store.getAll());
+      if (v !== view || !dialog.open) return;
+      const intro = song
+        ? "<p>" +
+          esc(song.title) +
+          '</p><button id="newLocal" class="row">＋ New playlist</button>'
+        : "";
+      modal(
+        song ? "Add to playlist" : "My playlists",
+        intro +
+          "<small>Saved in this browser only. Adding a device song stores a local copy.</small>" +
+          (!lists.length && !song
+            ? "<p>Tap ＋ beside a song to start your first playlist.</p>"
+            : "") +
+          lists
+            .map((list) => {
+              const exists =
+                song && list.tracks.some((t) => identity(t) === identity(song));
+              return (
+                '<button class="row localList" ' +
+                (exists ? "disabled" : "") +
+                "><span>" +
+                esc(list.name) +
+                "<small>" +
+                (exists
+                  ? "✓ Already added"
+                  : list.tracks.length +
+                    (list.tracks.length === 1 ? " song" : " songs")) +
+                "</small></span></button>"
+              );
+            })
+            .join(""),
+      );
+      let saving = false;
+      async function addTo(list) {
+        if (saving) return;
+        saving = true;
+        const { title, subtitle, file, url } = song;
+        list.tracks.push({ title, subtitle, file, url });
+        const id = view;
+        try {
+          await saveList(list);
+          if (id !== view || !dialog.open) return;
+          modal(
+            "Added to playlist",
+            "<p>" +
+              esc(title) +
+              " · " +
+              esc(list.name) +
+              '</p><button class="action" id="showList">View playlist</button>',
+          );
+          $("showList").onclick = () => openList(list);
+        } catch {
+          storageError();
+        }
+      }
+      document
+        .querySelectorAll(".localList")
+        .forEach(
+          (b, i) =>
+            (b.onclick = () => (song ? addTo(lists[i]) : openList(lists[i]))),
+        );
+      if (song)
+        $("newLocal").onclick = () => {
+          modal(
+            "New playlist",
+            '<input id="deviceName" class="listName" maxlength="80" placeholder="Playlist name" aria-label="Playlist name"><button class="action" id="saveDevice" disabled>Create and add</button><small id="listMessage"></small>',
+          );
+          const field = $("deviceName");
+          field.focus();
+          field.oninput = () => {
+            const duplicate = lists.some(
+              (l) => l.name.toLowerCase() === field.value.trim().toLowerCase(),
+            );
+            $("listMessage").textContent = duplicate
+              ? "That name is already taken."
+              : "";
+            $("saveDevice").disabled = duplicate || !field.value.trim();
+          };
+          field.onkeydown = (e) => {
+            if (e.key === "Enter") $("saveDevice").click();
+          };
+          $("saveDevice").onclick = () =>
+            addTo({
+              id: crypto.randomUUID(),
+              name: field.value.trim(),
+              tracks: [],
+            });
+        };
+    } catch {
+      storageError();
+    }
+  }
+  function openList(list) {
+    modal(
+      list.name,
+      '<button class="row" id="allLists">← My playlists</button><button id="playAll" class="action">▶ Play all</button>' +
+        list.tracks
+          .map(
+            (t) =>
+              '<div class="listEntry"><button class="row">' +
+              playIcon +
+              "<span>" +
+              esc(t.title) +
+              '</span></button><button aria-label="Remove ' +
+              esc(t.title) +
+              '">✕</button></div>',
+          )
+          .join(""),
+    );
+    $("allLists").onclick = () => playlists();
+    function playFrom(i) {
+      const ids = list.tracks.map((t) => {
+        let index = queue.findIndex((q) => identity(q) === identity(t));
+        if (index < 0) {
+          index = queue.length;
+          const item = { ...t };
+          queue.push(item);
+          add(item, index);
+        }
+        return index;
+      });
+      dialog.close();
+      select(ids[i], ids);
+    }
+    $("playAll").onclick = () => playFrom(0);
+    document.querySelectorAll(".listEntry").forEach((row, i) => {
+      row.firstChild.onclick = () => playFrom(i);
+      row.lastChild.onclick = async () => {
+        if (
+          !confirm(
+            list.tracks.length === 1
+              ? "Remove the last song and delete this playlist?"
+              : "Remove this song from the playlist?",
+          )
+        )
+          return;
+        list.tracks.splice(i, 1);
+        try {
+          await saveList(list);
+          if (list.tracks.length) openList(list);
+          else playlists();
+        } catch {
+          storageError();
+        }
+      };
+    });
+  }
+  $("myLists").onclick = () => playlists();
+  $("previousSong").onclick = () => step(-1);
+  $("nextSong").onclick = () => step(1);
   $("toggleAudio").onclick = toggle;
   $("stopAudio").onclick = () => {
     clearSource();
@@ -122,8 +327,7 @@
   };
   slider.oninput = () => (audio.currentTime = Number(slider.value));
   audio.onended = () => {
-    if (current + 1 < queue.length) select(current + 1);
-    else sync();
+    step(1, true);
   };
   audio.onplay = audio.onpause = sync;
   audio.ontimeupdate = audio.ondurationchange = updateTime;

@@ -245,7 +245,8 @@ async function login(movie) {
       new URLSearchParams({
         client_id: client,
         response_type: "code",
-        scope: "playlist-modify-private user-modify-playback-state",
+        scope:
+          "playlist-modify-private playlist-read-private playlist-modify-public user-modify-playback-state",
         state,
         redirect_uri: redirect,
         code_challenge_method: "S256",
@@ -289,6 +290,7 @@ async function init() {
     token = data.access_token;
     session.auth = JSON.stringify({
       token,
+      scope: data.scope || "",
       expires: Date.now() + data.expires_in * 1000,
     });
     label();
@@ -391,11 +393,143 @@ const playIcon =
   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>';
 const pauseIcon =
   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>';
+function spotifyPicker(movie, uris, title) {
+  if (!uris.length) return;
+  const box = document.createElement("dialog");
+  box.setAttribute("aria-label", "Add to Spotify playlist");
+  document.body.append(box);
+  let writing = false;
+  box.onclose = () => box.remove();
+  box.oncancel = (e) => {
+    if (writing) e.preventDefault();
+  };
+  box.innerHTML =
+    '<button class="dismiss" aria-label="Close picker">' +
+    icon("close") +
+    "</button><h2>Add to playlist</h2><p>" +
+    esc(title) +
+    '</p><button class="row newList">＋ New private playlist</button><small role="status">Loading your Spotify playlists…</small><div class="options"></div>';
+  const find = (s) => box.querySelector(s);
+  const note = find("small"),
+    options = find(".options");
+  find(".dismiss").onclick = () => box.close();
+  box.showModal();
+  const reconnect = () => {
+    const b = document.createElement("button");
+    b.textContent = "Reconnect Spotify";
+    b.className = "row";
+    b.onclick = () => login(movie);
+    options.append(b);
+  };
+  async function save(list) {
+    if (writing) return;
+    writing = true;
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    note.textContent = "Saving to Spotify…";
+    box.scrollTop = 0;
+    let count = 0;
+    try {
+      if (!list)
+        list = await api("me/playlists", {
+          name: find("input").value.trim(),
+          public: false,
+          description: "Created with Soundtrackify",
+        });
+      for (let i = 0; i < uris.length; i += 100) {
+        const batch = uris.slice(i, i + 100);
+        await api("playlists/" + encodeURIComponent(list.id) + "/items", {
+          uris: batch,
+        });
+        count += batch.length;
+      }
+      note.textContent =
+        "Added " +
+        count +
+        (count === 1 ? " track" : " tracks") +
+        " to " +
+        list.name +
+        ".";
+    } catch (e) {
+      note.textContent =
+        e.message + " Check Spotify before retrying to avoid duplicates.";
+    } finally {
+      writing = false;
+      find(".dismiss").disabled = false;
+      find(".newList").remove();
+      options.replaceChildren();
+      if (list)
+        options.innerHTML =
+          '<a class="row" href="https://open.spotify.com/playlist/' +
+          encodeURIComponent(list.id) +
+          '" target="_blank" rel="noopener">Open in Spotify ↗</a>';
+      if (!token) reconnect();
+    }
+  }
+  function offer(list) {
+    const b = document.createElement("button");
+    b.className = "row";
+    b.innerHTML =
+      "<span>" +
+      esc(list.name) +
+      "<small>" +
+      (list.public === false ? "Private" : "Public") +
+      "</small></span>";
+    b.onclick = () => save(list);
+    options.append(b);
+  }
+  let creating = false;
+  find(".newList").onclick = () => {
+    creating = true;
+    find(".newList").hidden = true;
+    note.textContent = "New private Spotify playlist";
+    options.innerHTML =
+      '<input class="listName" maxlength="90" aria-label="Playlist name"><button class="action">Create and add</button>';
+    const field = find("input");
+    field.value = movie.title.slice(0, 70) + " • Soundtrack";
+    field.oninput = () => {
+      find(".action").disabled = !field.value.trim();
+    };
+    field.select();
+    find(".action").onclick = () => save(null);
+  };
+  const auth = JSON.parse(session.auth || "{}");
+  if (!auth.scope?.includes("playlist-read-private")) {
+    note.textContent = "Reconnect to see your existing Spotify playlists.";
+    reconnect();
+    return;
+  }
+  async function loadLists() {
+    try {
+      const me = await api("me");
+      let offset = 0;
+      while (box.open && !creating && !writing) {
+        const page = await api("me/playlists?limit=50&offset=" + offset);
+        if (!box.open || creating || writing || !find(".newList")) return;
+        for (const list of page.items) {
+          if (list?.owner?.id && list.owner.id === me.id) offer(list);
+        }
+        if (!page.next || !page.items.length) break;
+        offset += page.items.length;
+      }
+      if (!creating && !writing && find(".newList"))
+        note.textContent = options.children.length
+          ? "Choose a Spotify playlist you own"
+          : "No playlists of your own yet.";
+    } catch (e) {
+      if (creating || writing || !find(".newList")) return;
+      note.textContent = e.message;
+      reconnect();
+    }
+  }
+  loadLists();
+}
+
 function trackRow(t) {
   const id = t.uri.split(":")[2];
   return `<div class="row song">
     <button class="play" aria-label="Play ${esc(t.name)}">${playIcon}</button>
     <div class="details"><a href="https://open.spotify.com/track/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><small>${artists(t)}</small></div>
+    <button class="plusSong" title="Add to playlist" aria-label="Add ${esc(t.name)} to playlist">＋</button>
     <label><input type="checkbox" checked aria-label="Include ${esc(t.name)} in playlist"></label>
   </div>`;
 }
@@ -493,14 +627,24 @@ async function tracks(m, a) {
         '" target="_blank" rel="noopener">View on Spotify ↗</a></p>' +
         '<small id="playStatus" role="status">Play on your active Spotify Premium device or tap a song title to open Spotify.</small>' +
         items.map(trackRow).join("") +
-        '<div class="bottom"><button id="create" class="action">Create private playlist</button></div>',
+        '<div class="bottom"><button id="chooseList" class="row">＋ Add selection to playlist</button><button id="create" class="action">Create private playlist</button></div>',
     );
     $("back").onclick = () => openFilm(m);
     enablePlayer(items, m);
+    document
+      .querySelectorAll("#panel .plusSong")
+      .forEach(
+        (b, i) =>
+          (b.onclick = () => spotifyPicker(m, [items[i].uri], items[i].name)),
+      );
+    $("chooseList").onclick = () => {
+      const uris = items.filter((_, i) => checks[i].checked).map((t) => t.uri);
+      spotifyPicker(m, uris, uris.length + " selected");
+    };
     const checks = [...document.querySelectorAll("#panel input")];
     function update() {
       const count = checks.filter((c) => c.checked).length;
-      $("create").disabled = !count;
+      $("chooseList").disabled = $("create").disabled = !count;
       $("create").textContent = count
         ? "Create private playlist · " + count
         : "No tracks selected";

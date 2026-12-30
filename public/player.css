@@ -130,3 +130,83 @@
     font-size: 13px;
   }
 }
+.tileWrap {
+  position: relative;
+  flex: 1 0 min(270px, 93%);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.tileWrap .songTile {
+  width: 100%;
+  padding-right: 54px;
+}
+.tileWrap:nth-child(even) .songTile {
+  background: linear-gradient(105deg, #26243e, #181718 68%);
+}
+.plusSong,
+.dismiss {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffffff0d;
+  color: var(--accent);
+  font-size: 22px;
+}
+.tileWrap .plusSong {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.dismiss {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+#myLists,
+#chooseList {
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.listName {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin: 16px 0;
+  border: 1px solid #ffffff44;
+  border-radius: 10px;
+  background: #ffffff08;
+}
+.row span,
+dialog p,
+dialog small,
+dialog .row {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.song {
+  gap: 5px;
+}
+.song label {
+  width: 32px;
+}
+.bottom {
+  text-align: center;
+}
+#chooseList {
+  justify-content: center;
+}
+.listEntry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.listEntry .row {
+  flex: 1;
+}
+.listEntry > button:last-child {
+  min-width: 42px;
+  min-height: 42px;
+}
